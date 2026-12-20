@@ -1,0 +1,14 @@
+
+# Segredos e variáveis de ambiente
+.env
+.env.*
+!.env.example
+
+# Arquivos temporários
+*.log
+.DS_Store
+Thumbs.db
+
+# Configurações locais do Supabase
+supabase/.temp/
+supabase/.branches/

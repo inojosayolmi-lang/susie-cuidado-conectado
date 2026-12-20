@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <title>Susie – Cuidado Conectado</title>
+  <meta name="description" content="A Susie é um espaço digital para pacientes e acompanhantes organizarem informações, registrarem acontecimentos e guardarem dúvidas importantes durante a internação hospitalar.">
+  <meta name="theme-color" content="#29024e">
+
+  <!-- Compartilhamento (sem imagem por enquanto: ela exige o endereço completo do site) -->
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:title" content="Susie – Cuidado Conectado">
+  <meta property="og:description" content="Informação que cuida. Conexão que acolhe. Um espaço digital de apoio a pacientes e acompanhantes durante a internação.">
+
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="apple-touch-icon" href="assets/favicon.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+
+  <!-- ===== CABEÇALHO ===== -->
+  <header class="cabecalho">
+    <div class="container cabecalho__interno">
+      <a class="marca" href="index.html" aria-label="Susie – Cuidado Conectado, página inicial">
+        <img class="marca__icone" src="assets/logo-icone.png" alt="" width="60" height="50">
+        <span class="marca__texto">
+          <img class="marca__nome" src="assets/logo-nome.png" alt="Susie" width="109" height="34">
+          <span class="marca__lema">Cuidado Conectado</span>
+        </span>
+      </a>
+
+      <p class="cabecalho__nota">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.6 5 6 5c2.1 0 3.4 1.1 4.3 2.4h3.4C14.6 6.1 15.9 5 18 5c3.4 0 5.1 3.4 3.6 6.8C19.5 16.4 12 21 12 21z" fill="currentColor"/></svg>
+        Apoio para pacientes e acompanhantes
+      </p>
+    </div>
+  </header>
+
+  <!-- ===== CONTEÚDO PRINCIPAL ===== -->
+  <main id="conteudo">
+    <section class="hero" aria-labelledby="titulo-hero">
+
+      <!-- Detalhes gráficos (decorativos) -->
+      <div class="hero__fundo" aria-hidden="true">
+        <span class="decor-pontos"></span>
+
+        <svg class="decor-pulso" viewBox="0 0 1440 220" preserveAspectRatio="none" focusable="false">
+          <defs>
+            <linearGradient id="gradiente-pulso" x1="0" x2="1" y1="0" y2="0">
+              <stop offset="0" stop-color="#b98af0" stop-opacity="0"/>
+              <stop offset=".25" stop-color="#b98af0" stop-opacity=".55"/>
+              <stop offset=".75" stop-color="#b98af0" stop-opacity=".55"/>
+              <stop offset="1" stop-color="#b98af0" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <path pathLength="1" d="M0 160 H860 L884 160 L906 142 L928 174 L960 60 L994 198 L1018 160 L1044 160 H1190 L1210 160 L1226 150 L1242 168 L1260 124 L1278 184 L1292 160 H1440"
+                fill="none" stroke="url(#gradiente-pulso)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+
+        <svg class="decor-cruz decor-cruz--1" viewBox="0 0 24 24" focusable="false"><path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7z"/></svg>
+        <svg class="decor-cruz decor-cruz--2" viewBox="0 0 24 24" focusable="false"><path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7z"/></svg>
+        <svg class="decor-cruz decor-cruz--3" viewBox="0 0 24 24" focusable="false"><path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7z"/></svg>
+      </div>
+
+      <div class="container hero__grade">
+
+        <div class="hero__texto">
+          <h1 class="hero__titulo" id="titulo-hero" data-revelar style="--i:0">Seja bem-vindo à Susie.</h1>
+
+          <p class="hero__frase" data-revelar style="--i:1">
+            Porque ninguém deveria se sentir <span class="destaque">perdido</span> durante uma internação.
+          </p>
+
+          <div class="hero__apresentacao" data-revelar style="--i:2">
+            <p>A internação hospitalar pode trazer muitas dúvidas, informações e momentos difíceis. Nesse período, pacientes e acompanhantes precisam de orientação, organização e espaço para participar do próprio cuidado.</p>
+            <p class="hero__apresentacao-destaque">A Susie nasceu para ajudar nisso.</p>
+            <p>Um espaço digital para organizar informações, registrar acontecimentos e guardar dúvidas importantes durante a internação.</p>
+          </div>
+
+          <div class="hero__acoes" data-revelar style="--i:3">
+            <!--
+              Botão preparado para a próxima etapa.
+              O destino é definido em js/script.js (objeto ROTAS, chave "conheca").
+              Enquanto não houver destino, ele apenas avisa que a etapa está em preparação.
+            -->
+            <button class="botao" type="button" id="botao-conheca" data-rota="conheca">
+              Conheça a Susie
+              <svg class="botao__icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+
+          <p class="hero__slogan" data-revelar style="--i:4">
+            <span class="hero__slogan-texto"><span>Informação que cuida.</span> <span>Conexão que acolhe.</span></span>
+          </p>
+        </div>
+
+        <figure class="hero__visual" data-revelar style="--i:2">
+          <div class="hero__cartao">
+            <picture>
+              <source srcset="assets/personagem.webp" type="image/webp">
+              <img src="assets/personagem.png"
+                   alt="Susie, a personagem do projeto: uma profissional de saúde negra, de cabelo cacheado preso, usando máscara e uniforme, ao lado de um símbolo de cruz com coração e batimento cardíaco."
+                   width="1080" height="830" fetchpriority="high" decoding="async">
+            </picture>
+          </div>
+        </figure>
+
+      </div>
+    </section>
+  </main>
+
+  <!-- ===== RODAPÉ ===== -->
+  <footer class="rodape">
+    <div class="container">
+      <div class="rodape__grade">
+        <img class="rodape__logo" src="assets/logo.png" alt="Susie – Cuidado Conectado" width="800" height="551" loading="lazy">
+
+        <div class="rodape__aviso">
+          <h2 class="rodape__titulo">Aviso importante</h2>
+          <p>A Susie não substitui profissionais de saúde, prontuários médicos ou sistemas hospitalares. Em caso de dúvidas sobre diagnóstico, tratamento ou medicações, converse sempre com a equipe que cuida de você.</p>
+        </div>
+      </div>
+
+      <div class="rodape__base">
+        <p>© <span id="ano">2026</span> Susie – Cuidado Conectado. Todos os direitos reservados.</p>
+        <p class="rodape__slogan">Informação que cuida. Conexão que acolhe.</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Aviso discreto (usado pelo botão enquanto a próxima etapa não existe) -->
+  <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
+
+  <script src="js/script.js" defer></script>
+</body>
+</html>

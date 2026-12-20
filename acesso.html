@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <title>Acesso – Susie</title>
+  <meta name="description" content="Escolha como você participa da internação para acessar a Susie: como paciente ou como acompanhante.">
+  <meta name="theme-color" content="#29024e">
+
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="apple-touch-icon" href="assets/favicon.png">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/acesso.css">
+</head>
+<body>
+  <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+
+  <!-- ===== CABEÇALHO (mesmo da página inicial) ===== -->
+  <header class="cabecalho">
+    <div class="container cabecalho__interno">
+      <a class="marca" href="index.html" aria-label="Susie – Cuidado Conectado, página inicial">
+        <img class="marca__icone" src="assets/logo-icone.png" alt="" width="60" height="50">
+        <span class="marca__texto">
+          <img class="marca__nome" src="assets/logo-nome.png" alt="Susie" width="109" height="34">
+          <span class="marca__lema">Cuidado Conectado</span>
+        </span>
+      </a>
+
+      <a class="cabecalho__voltar" href="index.html">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M19 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Voltar<span class="cabecalho__voltar-extra"> ao início</span>
+      </a>
+    </div>
+  </header>
+
+  <!-- ===== CONTEÚDO PRINCIPAL ===== -->
+  <main id="conteudo">
+    <section class="acesso" aria-labelledby="titulo-acesso">
+
+      <!-- Detalhes gráficos (decorativos), os mesmos da página inicial -->
+      <div class="hero__fundo" aria-hidden="true">
+        <span class="decor-pontos"></span>
+
+        <svg class="decor-pulso" viewBox="0 0 1440 220" preserveAspectRatio="none" focusable="false">
+          <defs>
+            <linearGradient id="gradiente-pulso" x1="0" x2="1" y1="0" y2="0">
+              <stop offset="0" stop-color="#b98af0" stop-opacity="0"/>
+              <stop offset=".25" stop-color="#b98af0" stop-opacity=".55"/>
+              <stop offset=".75" stop-color="#b98af0" stop-opacity=".55"/>
+              <stop offset="1" stop-color="#b98af0" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <path pathLength="1" d="M0 160 H860 L884 160 L906 142 L928 174 L960 60 L994 198 L1018 160 L1044 160 H1190 L1210 160 L1226 150 L1242 168 L1260 124 L1278 184 L1292 160 H1440"
+                fill="none" stroke="url(#gradiente-pulso)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+
+        <svg class="decor-cruz decor-cruz--1" viewBox="0 0 24 24" focusable="false"><path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7z"/></svg>
+        <svg class="decor-cruz decor-cruz--2" viewBox="0 0 24 24" focusable="false"><path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7z"/></svg>
+      </div>
+
+      <div class="container acesso__interno">
+
+        <div class="acesso__cabeca" data-revelar style="--i:0">
+          <!-- Personagem de forma discreta -->
+          <div class="acesso__avatar">
+            <picture>
+              <source srcset="assets/personagem.webp" type="image/webp">
+              <img src="assets/personagem.png"
+                   alt="Susie, a personagem do projeto: uma profissional de saúde de máscara e uniforme."
+                   width="1080" height="830" decoding="async">
+            </picture>
+          </div>
+
+          <h1 class="acesso__titulo" id="titulo-acesso">Como você quer acessar a Susie?</h1>
+          <p class="acesso__subtitulo">Escolha a opção que melhor representa você neste momento.</p>
+        </div>
+
+        <!--
+          Sem autenticação: é apenas a escolha do perfil.
+          O destino do botão "Continuar" é configurado em js/acesso.js.
+        -->
+        <form class="acesso__cartao" id="form-acesso" novalidate data-revelar style="--i:1">
+          <fieldset class="acesso__opcoes">
+            <legend class="sr-only">Selecione o seu perfil</legend>
+
+            <div class="opcao">
+              <input class="opcao__entrada" type="radio" name="perfil" id="perfil-paciente" value="paciente" aria-describedby="erro-perfil">
+              <label class="opcao__cartao" for="perfil-paciente">
+                <span class="opcao__icone" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c.6-4.2 3.6-6.5 8-6.5s7.4 2.3 8 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                </span>
+                <span class="opcao__texto">
+                  <span class="opcao__nome">Sou paciente</span>
+                  <span class="opcao__descricao">Estou internado(a) e quero participar do meu cuidado.</span>
+                </span>
+                <span class="opcao__marca" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+              </label>
+            </div>
+
+            <div class="opcao">
+              <input class="opcao__entrada" type="radio" name="perfil" id="perfil-acompanhante" value="acompanhante" aria-describedby="erro-perfil">
+              <label class="opcao__cartao" for="perfil-acompanhante">
+                <span class="opcao__icone" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" focusable="false"><circle cx="9" cy="8" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2.5 20c.5-3.8 3-5.8 6.5-5.8s6 2 6.5 5.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M16.5 5.2a3.5 3.5 0 010 5.6M18.5 14.6c1.8.8 2.8 2.6 3 5.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                </span>
+                <span class="opcao__texto">
+                  <span class="opcao__nome">Sou acompanhante</span>
+                  <span class="opcao__descricao">Acompanho uma pessoa internada e quero ajudar a organizar as informações.</span>
+                </span>
+                <span class="opcao__marca" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+              </label>
+            </div>
+          </fieldset>
+
+          <!-- Mensagens da tela (erro de escolha ou aviso de etapa futura) -->
+          <p class="acesso__mensagem" id="erro-perfil" role="status" aria-live="polite"></p>
+
+          <button class="botao acesso__botao" type="submit">
+            Continuar
+            <svg class="botao__icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </form>
+
+        <p class="acesso__slogan" data-revelar style="--i:2">Informação que cuida. Conexão que acolhe.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===== RODAPÉ (mesmo da página inicial) ===== -->
+  <footer class="rodape">
+    <div class="container">
+      <div class="rodape__grade">
+        <img class="rodape__logo" src="assets/logo.png" alt="Susie – Cuidado Conectado" width="800" height="551" loading="lazy">
+
+        <div class="rodape__aviso">
+          <h2 class="rodape__titulo">Aviso importante</h2>
+          <p>A Susie não substitui profissionais de saúde, prontuários médicos ou sistemas hospitalares. Em caso de dúvidas sobre diagnóstico, tratamento ou medicações, converse sempre com a equipe que cuida de você.</p>
+        </div>
+      </div>
+
+      <div class="rodape__base">
+        <p>© <span id="ano">2026</span> Susie – Cuidado Conectado. Todos os direitos reservados.</p>
+        <p class="rodape__slogan">Informação que cuida. Conexão que acolhe.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/script.js" defer></script>
+  <script src="js/acesso.js" defer></script>
+</body>
+</html>
