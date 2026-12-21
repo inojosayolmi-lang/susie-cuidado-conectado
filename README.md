@@ -1,5 +1,3 @@
-# Susie – Cuidado Conectado
-
 # 💜 Susie – Cuidado Conectado
 
 **Tecnologia a serviço do cuidado.**
