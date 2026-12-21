@@ -322,7 +322,7 @@ body.plataforma {
 .link-arquivo { color: var(--roxo-700); font-weight: 800; }
 .link-arquivo:focus-visible { outline: 3px solid var(--roxo-600); outline-offset: 2px; border-radius: 4px; }
 
-/* 6. CONVERSA ----------------------------------------------------------------- */
+/* 6.  ----------------------------------------------------------------- */
 .chat__cab {
   flex: none;
   display: flex;
@@ -791,5 +791,48 @@ body.plataforma {
     border-style: dashed;
   }
 }
+/* CONFIRMAÇÃO DE EXCLUSÃO */
+.confirmacao {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(25, 10, 40, 0.55);
+}
 
+.confirmacao[hidden] {
+  display: none;
+}
+
+.confirmacao__conteudo {
+  width: 100%;
+  max-width: 420px;
+  padding: 28px;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.2);
+}
+
+.confirmacao__conteudo h2 {
+  margin: 0 0 12px;
+  color: #29024e;
+  font-size: 1.25rem;
+}
+
+.confirmacao__conteudo p {
+  margin: 0;
+  color: #51475b;
+  line-height: 1.6;
+}
+
+.confirmacao__acoes {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 24px;
+}
 /* Movimento reduzido: o style.css já zera animações e transições para toda a página. */

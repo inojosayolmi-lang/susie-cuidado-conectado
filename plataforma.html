@@ -181,7 +181,7 @@
           <textarea class="compositor__campo" id="campo-mensagem" rows="2" maxlength="500" placeholder="Digite ou fale…" autocomplete="off"></textarea>
 
           <div class="compositor__barra">
-            <input class="sr-only" type="file" id="campo-arquivo" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" multiple tabindex="-1" aria-hidden="true">
+            <input class="sr-only" type="file" id="campo-arquivo" accept=".pdf,.docx,.png,.jpg,.jpeg,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/png,image/jpeg" multiple tabindex="-1" aria-hidden="true">
 
             <button type="button" class="btn btn--suave" id="botao-anexar" aria-label="Anexar documento ou imagem (PDF, PNG ou JPG)">
               <svg class="icone" aria-hidden="true" focusable="false"><use href="#i-clipe"/></svg>
@@ -241,13 +241,64 @@
       <span>Menu</span>
     </button>
   </nav>
+  <!-- CONFIRMAÇÃO DE EXCLUSÃO -->
+  <section class="confirmacao" id="confirmacao-exclusao"
+    role="alertdialog"
+    aria-modal="true"
+    aria-labelledby="confirmacao-titulo"
+    aria-describedby="confirmacao-texto"
+    hidden>
 
+    <div class="confirmacao__conteudo">
+      <h2 id="confirmacao-titulo">Excluir este relato?</h2>
+
+      <p id="confirmacao-texto">
+        Tem certeza de que deseja excluir este relato?
+        Essa ação não poderá ser desfeita.
+      </p>
+
+      <div class="confirmacao__acoes">
+        <button type="button" class="btn btn--secundario"
+          id="confirmacao-cancelar">
+          Cancelar
+        </button>
+
+        <button type="button" class="btn btn--primario"
+          id="confirmacao-confirmar">
+          Sim, excluir
+        </button>
+      </div>
+    </div>
+  </section>
   <!-- AVISO DE DEMONSTRAÇÃO -->
   <footer class="plat-rodape">
     <p><strong>Demonstração com dados fictícios.</strong> A Susie não diagnostica, não prescreve e não substitui a equipe de saúde.<span class="plat-rodape__extra"> Em urgências, chame a equipe pela campainha do quarto.</span></p>
   </footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+<script src="config.js" defer></script>
+<script src="js/supabase.js" defer></script>
+<script src="js/dados-demo.js" defer></script>
 
-  <script src="js/dados-demo.js" defer></script>
-  <script src="js/plataforma.js" defer></script>
+<!-- Leitura de arquivos -->
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/mammoth@1.9.0/mammoth.browser.min.js" defer></script>
+<script>
+  window.TESSERACT_CARREGADO = false;
+
+  const scriptOCR = document.createElement('script');
+  scriptOCR.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+
+  scriptOCR.onload = function () {
+    window.TESSERACT_CARREGADO = true;
+    console.log('OCR carregado com sucesso.');
+  };
+
+  scriptOCR.onerror = function () {
+    console.error('Não foi possível carregar a biblioteca OCR.');
+  };
+
+  document.head.appendChild(scriptOCR);
+</script>
+<script src="js/plataforma.js" defer></script>
 </body>
 </html>

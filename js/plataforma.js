@@ -1,15 +1,21 @@
-
 /* ==========================================================================
    Susie – Cuidado Conectado | Plataforma principal (terceira etapa)
-   JavaScript puro, sem dependências, sem servidor.
+
+   JavaScript da plataforma, com integração à Supabase Edge Function
+   e à inteligência artificial Gemini.
 
    IMPORTANTE (protótipo demonstrativo):
-   - Todos os dados vêm de js/dados-demo.js e são FICTÍCIOS.
+   - Os dados de demonstração vêm de js/dados-demo.js e são FICTÍCIOS.
    - A Susie é utilizada pela paciente e pelo acompanhante autorizado.
    - Profissionais de saúde não utilizam nem alimentam esta plataforma.
    - Relatos são informações pessoais, não confirmações clínicas.
-   - Não há IA real, reconhecimento de voz real, banco de dados nem envio de
-     arquivos: tudo acontece na memória do navegador e some ao recarregar.
+   - Os arquivos originais permanecem na memória do navegador e desaparecem
+     ao recarregar a página.
+   - PDFs, DOCX e imagens podem ter texto extraído no navegador.
+   - O texto extraído é enviado à função susie-chat, que o encaminha à Gemini.
+   - Os arquivos originais não são enviados ao Supabase.
+   - A extração automática pode apresentar erros e não valida informações clínicas.
+   - A integração com a IA não substitui profissionais de saúde.
 
    Organização:
    1. Perfil
@@ -31,6 +37,7 @@
   if (!D) return;
 
   const NS = 'http://www.w3.org/2000/svg';
+
   const $ = function (id) {
     return document.getElementById(id);
   };
@@ -218,9 +225,6 @@
 
   /* ------------------------------------------------------------------------
      4. LINHA DO TEMPO
-
-     Todas as informações são relatos pessoais adicionados pela paciente
-     ou pelo acompanhante. Nenhum relato representa confirmação do hospital.
      ------------------------------------------------------------------------ */
 
   function itemDoRegistro(r, destacar) {
@@ -262,14 +266,49 @@
       texto: 'Adicionado por ' + r.autor.nome
     }));
 
-    li.appendChild(el('p', {
-      class: 'reg__aviso',
-      texto: 'Informação pessoal. Não representa confirmação oficial do hospital.'
-    }));
+  li.appendChild(el('p', {
+  class: 'reg__aviso',
+  texto: 'Informação pessoal. Não representa confirmação oficial do hospital.'
+}));
 
+const podeEditar = r.tipo === 'relato' &&
+  r.origem === perfil.id &&
+  String(r.id).indexOf('novo-') === 0;
+
+if (podeEditar) {
+  const acoes = el('div', {
+    class: 'reg__acoes'
+  });
+
+  const botaoEditar = el('button', {
+    class: 'btn btn--secundario',
+    texto: 'Editar',
+    tipo: 'button'
+  });
+
+  botaoEditar.addEventListener('click', function () {
+    editarRelato(r.id);
+  });
+
+  const botaoExcluir = el('button', {
+    class: 'btn btn--secundario',
+    texto: 'Excluir',
+    tipo: 'button'
+  });
+
+  botaoExcluir.addEventListener('click', function () {
+    excluirRelato(r.id);
+  });
+
+  acoes.appendChild(botaoEditar);
+  acoes.appendChild(botaoExcluir);
+
+  li.appendChild(acoes);
+}
+   
     return li;
   }
-
+ 
   function renderLinhaDoTempo(idDestaque) {
     const lista = $('tempo-lista');
     lista.textContent = '';
@@ -477,7 +516,7 @@
         'Consultar as informações disponíveis na demonstração.',
         'Registrar relatos por texto ou voz, sempre com a sua confirmação.',
         'Adicionar informações que você deseja guardar sobre a internação.',
-        'Selecionar fotos e PDFs de receitas e exames para consulta.',
+        'Selecionar PDFs, DOCX e imagens; o texto pode ser extraído para consulta da Susie.',
         'Organizar as informações adicionadas pela paciente e pelo acompanhante.'
       ]),
       paragrafo(
@@ -667,16 +706,20 @@
 
     nos.push(cartao(null, [
       paragrafo(
-        'Aqui ficam os PDFs e as imagens que você selecionou neste ' +
-        'aparelho para consultar com a Susie.'
+        'Aqui ficam os PDFs, DOCX e imagens que você selecionou neste aparelho.'
       ),
       paragrafo(
-        'Os arquivos não saem do seu navegador e somem quando a página ' +
-        'é recarregada.'
+        'Os arquivos originais permanecem na memória do navegador e ' +
+        'desaparecem quando a página é recarregada.'
       ),
       paragrafo(
-        'Nesta demonstração, a Susie não lê nem extrai automaticamente ' +
-        'o conteúdo dos arquivos.'
+        'Quando você envia uma mensagem com um PDF, DOCX ou imagem, ' +
+        'a Susie tenta extrair o texto no próprio navegador. Esse texto ' +
+        'é enviado à função do Supabase e encaminhado à Gemini para responder.'
+      ),
+      paragrafo(
+        'O arquivo original não é enviado ao Supabase. A leitura automática ' +
+        'pode apresentar erros e não valida informações clínicas.'
       )
     ], 'cartao--destaque'));
 
@@ -699,7 +742,13 @@
       ]));
     } else {
       arquivos.forEach(function (a) {
-        nos.push(cartao(a.nome, [
+        const tipoNome = a.tipo === 'pdf'
+          ? 'PDF'
+          : a.tipo === 'docx'
+            ? 'DOCX'
+            : 'Imagem';
+
+        const filhos = [
           el('span', {
             class: 'etiqueta ' +
               (a.estado === 'pendente' ? 'etiqueta--sem' : ''),
@@ -708,18 +757,29 @@
               : 'Enviado à conversa'
           }),
           paragrafo(
-            (a.tipo === 'pdf' ? 'PDF' : 'Imagem') +
-            ' · ' + tamanho(a.arquivo.size)
+            tipoNome + ' · ' + tamanho(a.arquivo.size)
           ),
-          el('a', {
-            class: 'link-arquivo',
-            href: a.url,
-            target: '_blank',
-            rel: 'noopener',
-            'aria-label': 'Visualizar ' + a.nome + ' (abre em nova aba)',
-            texto: 'Visualizar'
-          })
-        ]));
+          paragrafo(
+            'Leitura: ' + (a.statusLeitura || 'não processado')
+          )
+        ];
+
+        if (a.erroExtracao) {
+          filhos.push(paragrafo(
+            'Não foi possível extrair o texto: ' + a.erroExtracao
+          ));
+        }
+
+        filhos.push(el('a', {
+          class: 'link-arquivo',
+          href: a.url,
+          target: '_blank',
+          rel: 'noopener',
+          'aria-label': 'Visualizar ' + a.nome + ' (abre em nova aba)',
+          texto: 'Visualizar'
+        }));
+
+        nos.push(cartao(a.nome, filhos));
       });
     }
 
@@ -868,11 +928,80 @@
 
   /* ------------------------------------------------------------------------
      6. CONVERSA COM A SUSIE
-     Respostas programadas, sem IA real.
+     Integração com a Supabase Edge Function "susie-chat".
      ------------------------------------------------------------------------ */
 
   const areaMensagens = $('mensagens');
   const campo = $('campo-mensagem');
+
+  const historicoGemini = [];
+  let aguardandoGemini = false;
+
+ 
+  function montarContextoGemini(arquivosDoTurno) {
+    const limiteTotal = 24000;
+    let totalTexto = 0;
+
+    const arquivosContexto = arquivosDoTurno.map(function (arquivo) {
+      let texto = arquivo.textoExtraido || '';
+
+      if (texto && totalTexto < limiteTotal) {
+        texto = texto.slice(0, limiteTotal - totalTexto);
+        totalTexto += texto.length;
+      } else {
+        texto = '';
+      }
+
+      return {
+        nome: arquivo.nome,
+        tipo: arquivo.tipo,
+        estado: arquivo.estado,
+        statusLeitura: arquivo.statusLeitura || 'não processado',
+        origem: texto
+          ? 'Texto extraído de um arquivo recém-enviado pelo paciente ou acompanhante.'
+          : 'Arquivo recém-enviado pelo paciente ou acompanhante.',
+        textoExtraido: texto || null,
+        erroExtracao: arquivo.erroExtracao || null
+      };
+    });
+
+    return {
+      dadosFicticios: true,
+
+      perfilAtual: {
+        tipo: ehPaciente ? 'paciente' : 'acompanhante',
+        nome: EU.nome,
+        paciente: PAC.nome
+      },
+
+      paciente: D.paciente,
+      acompanhante: D.acompanhante,
+
+      informacoesMedicamentos: {
+        origem: 'Informações demonstrativas transcritas de documentos. Não representam confirmação de administração.',
+        dados: D.prescricoes
+      },
+
+      linhaDoTempo: registros.slice(-30),
+
+      arquivosAnexadosNestaMensagem: arquivosContexto,
+
+      limitacoes: [
+        'Os dados são fictícios e demonstrativos.',
+        'O contexto de documentos contém somente os arquivos enviados nesta mensagem.',
+        'Documentos enviados anteriormente podem ser mencionados no histórico da conversa, mas não estão sendo anexados novamente.',
+        'Os documentos podem conter texto extraído, mas isso não valida informações clínicas.',
+        'PDFs, DOCX e imagens podem ter texto extraído, mas a extração pode apresentar erros.',
+        'Os relatos são informações fornecidas pelo paciente ou acompanhante.',
+        'A plataforma não recebe registros da equipe hospitalar.',
+        'A Susie não confirma a administração de medicamentos.',
+        'O texto extraído dos documentos é enviado à inteligência artificial para análise.',
+        'Os arquivos originais permanecem no navegador e não são enviados ao Supabase.',
+        'Os arquivos e textos extraídos não permanecem disponíveis após recarregar a página.'
+      ]
+    };
+  }
+
 
   function rolarParaOFim() {
     areaMensagens.scrollTop = areaMensagens.scrollHeight;
@@ -976,8 +1105,6 @@
     };
   }
 
-  /* --- Limites clínicos e urgência --- */
-
   const TEXTO_LIMITE_CLINICO = [
     'Entendo a sua preocupação, mas eu não posso tomar decisões clínicas: não faço diagnósticos, não indico nem altero doses e não sugiro mudanças no tratamento.',
     'Quem pode responder com segurança é um profissional de saúde. Posso mostrar as informações demonstrativas disponíveis em “Medicações” ou guardar a sua dúvida como relato.'
@@ -987,8 +1114,6 @@
     'Se alguém está passando mal agora, peça ajuda imediatamente: use a campainha do quarto ou chame a equipe de saúde.',
     'A Susie não acompanha ninguém em tempo real e os relatos feitos aqui não avisam a equipe automaticamente.'
   ];
-
-  /* --- Resposta sobre medicações --- */
 
   function respostaMedicacoes() {
     const relatos = registrosDeMedicacaoHoje();
@@ -1026,8 +1151,6 @@
     };
   }
 
-  /* --- Resposta sobre histórico --- */
-
   function respostaHistorico() {
     const nPaciente = registros.filter(function (r) {
       return r.origem === 'paciente';
@@ -1054,8 +1177,6 @@
       secao: 'historico'
     };
   }
-
-  /* --- Resposta sobre exames --- */
 
   function respostaExames() {
     const coleta = registroPorId('hoje-coleta');
@@ -1105,8 +1226,6 @@
     };
   }
 
-  /* --- Resposta sobre acompanhante --- */
-
   function respostaAcompanhante() {
     const ACO = D.acompanhante;
 
@@ -1132,8 +1251,6 @@
     };
   }
 
-  /* --- Resposta sobre linha do tempo --- */
-
   function respostaLinhaDoTempo() {
     return {
       partes: [
@@ -1150,8 +1267,6 @@
     };
   }
 
-  /* --- Resposta sobre sintomas --- */
-
   function respostaSintoma(texto) {
     return {
       partes: [
@@ -1164,39 +1279,30 @@
     };
   }
 
-  /* --- Resposta sobre documentos --- */
-
   function respostaDocumento(tipo) {
     const nomeTipo = tipo === 'receita'
       ? 'receita'
       : 'documento';
 
-    if (!arquivos.length) {
+    const pendentes = arquivos.filter(function (a) {
+      return a.estado === 'pendente';
+    });
+
+    if (!pendentes.length) {
       return {
         partes: [
-          'Para guardar ' +
-          (tipo === 'receita' ? 'uma receita' : 'um documento') +
-          ', anexe uma foto ou um PDF pelo botão “Anexar”, ao lado do campo de conversa.',
-          'Aceito PDF, PNG e JPG. O arquivo fica apenas neste aparelho durante esta demonstração.',
-          'No momento, não consigo ler nem extrair automaticamente o conteúdo do arquivo.'
+          'Para consultar uma ' + nomeTipo +
+          ', anexe o arquivo pelo botão de clipe ao lado do campo de conversa.',
+          'Consigo tentar extrair texto de arquivos PDF, DOCX, PNG e JPG. A leitura pode apresentar erros, especialmente em imagens pouco nítidas.',
+          'O arquivo original permanece no navegador. Quando você envia a mensagem, o texto extraído pode ser encaminhado à inteligência artificial para análise.',
+          'A leitura automática não valida prescrições nem substitui a conferência com um profissional de saúde.'
         ]
       };
     }
 
-    const nomes = arquivos.map(function (a) {
-      return a.nome;
-    });
-
     return {
       partes: [
-        'Recebi ' +
-        (nomes.length === 1
-          ? '1 arquivo'
-          : nomes.length + ' arquivos') +
-        ' para guardar nesta demonstração:',
-        { lista: nomes },
-        'Ainda não consigo ler o conteúdo dos arquivos. Em uma versão futura, se houver leitura automática, as informações extraídas deverão manter a identificação do documento de origem.',
-        'Não utilizo documentos para diagnosticar nem indicar mudanças de tratamento. Para confirmar orientações, converse com um profissional de saúde.'
+        'Os arquivos estão selecionados. Envie uma mensagem para que eu possa processar o texto dos PDFs, DOCX e imagens anexados.'
       ],
       acoes: [
         acaoAbrirSecao('documentos', 'Abrir Documentos')
@@ -1204,8 +1310,6 @@
       secao: 'documentos'
     };
   }
-
-  /* --- Resposta de ajuda --- */
 
   function respostaAjuda() {
     return {
@@ -1216,10 +1320,12 @@
             'consultar informações demonstrativas sobre medicamentos;',
             'consultar o histórico e entender a linha do tempo;',
             'registrar observações, sintomas e dúvidas por texto ou voz (demonstração);',
-            'guardar fotos e PDFs de receitas e exames;',
+            'anexar receitas, exames e outros documentos em PDF ou DOCX para extração de texto;',
+            'anexar imagens PNG e JPG para tentar extrair o texto;',
             'organizar informações adicionadas pela paciente e pelo acompanhante.'
           ]
         },
+        'Os textos extraídos de PDFs, DOCX e imagens podem ser enviados à inteligência artificial para explicação. A leitura automática pode apresentar erros.',
         'Não confirmo administrações de medicamentos, não faço diagnósticos, não indico doses e não substituo os profissionais de saúde.'
       ]
     };
@@ -1241,8 +1347,6 @@
       ]
     };
   }
-
-  /* --- Escolha da resposta pelo conteúdo da mensagem --- */
 
   const RE_URGENCIA = /(nao consigo respirar|falta de ar|dor no peito|desmai|sangrando|sangramento|convuls|engasg)/;
 
@@ -1359,10 +1463,11 @@
       window.setTimeout(resposta.depois, 600);
     }
   }
+    /* --- Envio da mensagem --- */
 
-  /* --- Envio da mensagem --- */
+  async function enviarMensagem() {
+    if (aguardandoGemini) return;
 
-  function enviarMensagem() {
     const texto = campo.value.trim();
 
     const pendentes = arquivos.filter(function (a) {
@@ -1378,11 +1483,85 @@
       return a.nome;
     });
 
-    pendentes.forEach(function (a) {
-      a.estado = 'enviado';
-    });
+    const n = normalizar(texto);
+    const ehPergunta = n.indexOf('?') !== -1;
 
-    desenharAnexos();
+    /*
+     * As proteções de urgência e limites clínicos acontecem antes
+     * da chamada à IA.
+     *
+     * Se houver anexos selecionados, eles permanecem pendentes.
+     */
+
+    if (texto && RE_URGENCIA.test(n)) {
+      criarMensagem('usuario', [texto], {
+        arquivos: nomes
+      });
+
+      campo.value = '';
+
+      responder({
+        partes: TEXTO_URGENCIA
+      });
+
+      return;
+    }
+
+    if (texto && RE_CLINICO.test(n)) {
+      criarMensagem('usuario', [texto], {
+        arquivos: nomes
+      });
+
+      campo.value = '';
+
+      responder({
+        partes: TEXTO_LIMITE_CLINICO,
+        acoes: [
+          acaoAbrirSecao('medicacoes', 'Ver Medicações'),
+          acaoRegistrarComoRelato(texto, 'Registrar como dúvida')
+        ]
+      });
+
+      return;
+    }
+
+    /*
+     * Solicitações de registro e relatos de sintomas continuam
+     * utilizando o fluxo local de confirmação.
+     *
+     * Quando existem anexos, a mensagem segue para a Gemini.
+     */
+
+    if (
+      !pendentes.length &&
+      texto &&
+      (
+        RE_ADICIONAR.test(n) ||
+        (RE_SINTOMA.test(n) && !ehPergunta)
+      )
+    ) {
+      criarMensagem('usuario', [texto]);
+      campo.value = '';
+
+      responder(escolherResposta(texto));
+      return;
+    }
+
+    /*
+     * Se a pessoa pediu um documento, mas não selecionou nenhum,
+     * mostramos a orientação para anexar.
+     */
+
+    if (!pendentes.length && texto && RE_DOCUMENTO.test(n)) {
+      criarMensagem('usuario', [texto]);
+      campo.value = '';
+
+      responder(respostaDocumento(
+        n.indexOf('receita') !== -1 ? 'receita' : 'documento'
+      ));
+
+      return;
+    }
 
     const textoVisivel = texto ||
       (nomes.length === 1
@@ -1394,19 +1573,159 @@
     });
 
     campo.value = '';
-    campo.focus();
 
-    if (nomes.length) {
-      const tipo = normalizar(texto).indexOf('receita') !== -1
-        ? 'receita'
-        : 'documento';
+    aguardandoGemini = true;
+    campo.disabled = true;
 
-      responder(respostaDocumento(tipo));
-    } else {
-      responder(escolherResposta(texto));
+    try {
+      /*
+       * Primeiro processa os arquivos selecionados.
+       * O arquivo original continua apenas no navegador.
+       */
+
+      for (const a of pendentes) {
+        a.erroExtracao = null;
+        a.textoExtraido = null;
+
+        if (a.tipo === 'pdf') {
+          a.statusLeitura = 'extraindo texto';
+
+          try {
+            a.textoExtraido = await extrairTextoPDF(a.arquivo);
+
+            a.statusLeitura = a.textoExtraido
+              ? 'texto extraído'
+              : 'nenhum texto encontrado';
+
+          } catch (erro) {
+            a.erroExtracao = erro.message;
+            a.statusLeitura = 'falha na leitura';
+          }
+
+        } else if (a.tipo === 'docx') {
+          a.statusLeitura = 'extraindo texto';
+
+          try {
+            a.textoExtraido = await extrairTextoDOCX(a.arquivo);
+
+            a.statusLeitura = a.textoExtraido
+              ? 'texto extraído'
+              : 'nenhum texto encontrado';
+
+          } catch (erro) {
+            a.erroExtracao = erro.message;
+            a.statusLeitura = 'falha na leitura';
+          }
+
+        } else if (a.tipo === 'img') {
+          a.statusLeitura = 'extraindo texto';
+
+          try {
+            a.textoExtraido = await extrairTextoImagem(
+              a.arquivo
+            );
+
+            a.statusLeitura = a.textoExtraido
+              ? 'texto extraído'
+              : 'nenhum texto encontrado';
+
+          } catch (erro) {
+            a.erroExtracao = erro.message;
+            a.statusLeitura = 'falha na leitura';
+          }
+
+        } else {
+          a.statusLeitura = 'formato não reconhecido';
+        }
+
+        a.estado = 'enviado';
+      }
+
+      desenharAnexos();
+      atualizarSecaoAberta();
+
+      /*
+       * Se a pessoa enviou apenas arquivos, a Susie recebe uma
+       * solicitação padrão para analisar o texto extraído.
+       */
+
+      let textoEnviar = texto;
+
+      if (!textoEnviar && pendentes.length) {
+        textoEnviar =
+          'Analise o conteúdo textual dos documentos anexados. ' +
+          'Identifique a origem de cada informação e informe claramente ' +
+          'quando não houver texto extraído. Não faça diagnóstico nem ' +
+          'recomende alterações no tratamento.';
+      }
+
+      await window.susieAuthReady;
+
+      if (!window.supabaseClient?.functions?.invoke) {
+        throw new Error(
+          'A integração do Supabase não está disponível.'
+        );
+      }
+
+      /*
+       * Envia a mensagem, o histórico e o contexto dos anexos
+       * para a Edge Function susie-chat.
+       */
+
+      const { data, error } =
+        await window.supabaseClient.functions.invoke(
+          'susie-chat',
+          {
+            body: {
+              message: textoEnviar,
+              history: historicoGemini.slice(-12),
+              context: montarContextoGemini(pendentes)
+            }
+          }
+        );
+
+      if (error) throw error;
+
+      if (data?.error) {
+        throw new Error(data.error);
+      }
+
+      if (!data?.answer || typeof data.answer !== 'string') {
+        throw new Error(
+          'Resposta inválida da inteligência artificial.'
+        );
+      }
+
+      susieDiz([data.answer]);
+
+      historicoGemini.push(
+        { role: 'user', text: textoEnviar },
+        { role: 'model', text: data.answer }
+      );
+
+      if (historicoGemini.length > 12) {
+        historicoGemini.splice(
+          0,
+          historicoGemini.length - 12
+        );
+      }
+
+    } catch (erro) {
+      console.error(
+        'Erro na conversa com a Susie:',
+        erro
+      );
+
+      susieDiz([
+        'Não consegui concluir a consulta neste momento. Se um texto foi extraído, ele permanece apenas nesta sessão do navegador. Você pode tentar novamente. O arquivo original não foi enviado ao Supabase.'
+      ]);
+
+    } finally {
+      aguardandoGemini = false;
+      campo.disabled = false;
+      campo.focus();
+      atualizarSecaoAberta();
     }
-
-    atualizarSecaoAberta();
   }
 
   /* --- Atalhos --- */
@@ -1420,29 +1739,18 @@
       return a.estado === 'pendente';
     });
 
-    if (!arquivos.length) {
+    if (!pendentes.length) {
       criarMensagem('usuario', [rotulo]);
       responder(respostaDocumento(tipo));
       $('campo-arquivo').click();
       return;
     }
 
-    const nomes = pendentes.map(function (a) {
-      return a.nome;
-    });
+    campo.value = tipo === 'receita'
+      ? 'Leia o conteúdo textual da receita anexada e explique o que está escrito, identificando o documento como origem. Não faça diagnóstico nem recomende mudanças no tratamento.'
+      : 'Leia o conteúdo textual do documento anexado e explique as informações, identificando a origem. Não faça diagnóstico nem recomende mudanças no tratamento.';
 
-    pendentes.forEach(function (a) {
-      a.estado = 'enviado';
-    });
-
-    desenharAnexos();
-
-    criarMensagem('usuario', [rotulo], {
-      arquivos: nomes
-    });
-
-    responder(respostaDocumento(tipo));
-    atualizarSecaoAberta();
+    enviarMensagem();
   }
 
   function atalhoHistorico() {
@@ -1457,7 +1765,7 @@
         b.addEventListener('click', function () {
           const qual = b.dataset.atalho;
 
-          if (qual === 'voz') abrirVoz();
+          if (qual === 'voz') iniciarDitadoMensagem();
           else if (qual === 'relato') abrirRelato('');
           else if (qual === 'receita') atalhoDocumento('receita');
           else if (qual === 'documento') atalhoDocumento('documento');
@@ -1500,11 +1808,6 @@
     susieDiz(abertura, null, true);
   }
 
-  /* ------------------------------------------------------------------------
-     7. VOZ E RELATOS
-     Demonstração visual, sem reconhecimento de voz real.
-     O relato só entra na linha do tempo depois da confirmação.
-     ------------------------------------------------------------------------ */
 
   const relatoBox = $('relato-box');
   const botaoMic = $('botao-mic');
@@ -1512,6 +1815,81 @@
   let estadoRelato = null;
   let temporizadorEscuta = null;
 
+  const ReconhecimentoVoz =
+  window.SpeechRecognition || window.webkitSpeechRecognition;
+
+let reconhecimentoVoz = null;
+
+
+function iniciarDitadoMensagem() {
+  if (!ReconhecimentoVoz) {
+    alert(
+      'Seu navegador não oferece suporte ao reconhecimento de voz. ' +
+      'Tente usar o Google Chrome ou Microsoft Edge.'
+    );
+    return;
+  }
+
+  if (reconhecimentoVoz) {
+    reconhecimentoVoz.stop();
+    return;
+  }
+
+  reconhecimentoVoz = new ReconhecimentoVoz();
+
+  reconhecimentoVoz.lang = 'pt-BR';
+  reconhecimentoVoz.continuous = false;
+  reconhecimentoVoz.interimResults = true;
+
+  const campoMensagem = $('campo-mensagem');
+  const textoAnterior = campoMensagem.value.trim();
+
+  let textoReconhecido = '';
+
+  botaoMic.setAttribute('aria-pressed', 'true');
+  botaoMic.classList.add('ativo');
+
+  reconhecimentoVoz.onresult = function (evento) {
+    let textoParcial = '';
+
+    for (let i = evento.resultIndex; i < evento.results.length; i++) {
+      const resultado = evento.results[i];
+
+      if (resultado.isFinal) {
+        textoReconhecido += resultado[0].transcript + ' ';
+      } else {
+        textoParcial += resultado[0].transcript;
+      }
+    }
+
+    campoMensagem.value = (
+      textoAnterior + ' ' + textoReconhecido + textoParcial
+    ).trim();
+
+    campoMensagem.dispatchEvent(new Event('input', {
+      bubbles: true
+    }));
+  };
+
+  reconhecimentoVoz.onerror = function (evento) {
+    console.error('Erro no reconhecimento de voz:', evento.error);
+
+    if (evento.error === 'not-allowed') {
+      alert('Permita o acesso ao microfone para usar a transcrição.');
+    } else if (evento.error === 'no-speech') {
+      console.log('Nenhuma fala foi identificada.');
+    }
+  };
+
+  reconhecimentoVoz.onend = function () {
+    reconhecimentoVoz = null;
+    botaoMic.setAttribute('aria-pressed', 'false');
+    botaoMic.classList.remove('ativo');
+    campoMensagem.focus();
+  };
+
+  reconhecimentoVoz.start();
+}
   const FALA_EXEMPLO = ehPaciente
     ? 'Susie, por favor, adicione que estou com dor.'
     : 'Susie, por favor, adicione que ' +
@@ -1599,7 +1977,10 @@
     $('relato-texto').focus();
   }
 
-  function abrirRelato(textoInicial) {
+  let relatoEmEdicao = null;
+
+ function abrirRelato(textoInicial, idEdicao) {
+    relatoEmEdicao = idEdicao || null;
     reiniciarRelato();
 
     estadoRelato = 'escrever';
@@ -1643,7 +2024,80 @@
       'Relato descartado. Nada foi adicionado à linha do tempo.'
     );
   }
+   function editarRelato(id) {
+  const registro = registros.find(function (r) {
+    return r.id === id &&
+      r.tipo === 'relato' &&
+      r.origem === perfil.id;
+  });
 
+  if (!registro) {
+    anunciar('Não foi possível localizar este relato.');
+    return;
+  }
+
+  abrirRelato(registro.texto, registro.id);
+
+  definirTituloRelato('Editar relato', 'relato');
+
+  $('relato-label').textContent = 'Corrija o texto do relato';
+
+  $('relato-status').textContent =
+    'Editando relato. Confira o texto e confirme as alterações.';
+}
+let relatoParaExcluir = null;
+
+function excluirRelato(id) {
+  const registro = registros.find(function (r) {
+    return r.id === id &&
+      r.tipo === 'relato' &&
+      r.origem === perfil.id &&
+      String(r.id).indexOf('novo-') === 0;
+  });
+
+  if (!registro) {
+    anunciar('Não foi possível localizar este relato.');
+    return;
+  }
+
+  relatoParaExcluir = id;
+
+  const confirmacao = $('confirmacao-exclusao');
+
+  confirmacao.hidden = false;
+
+  $('confirmacao-confirmar').focus();
+}
+function confirmarExclusaoRelato() {
+  if (!relatoParaExcluir) return;
+
+  const indice = registros.findIndex(function (r) {
+    return r.id === relatoParaExcluir &&
+      r.tipo === 'relato' &&
+      r.origem === perfil.id;
+  });
+
+  if (indice === -1) {
+    fecharConfirmacaoExclusao();
+    anunciar('Não foi possível localizar este relato.');
+    return;
+  }
+
+  registros.splice(indice, 1);
+
+  fecharConfirmacaoExclusao();
+
+  renderLinhaDoTempo();
+  atualizarSecaoAberta();
+
+  anunciar('Relato excluído da linha do tempo.');
+}
+
+function fecharConfirmacaoExclusao() {
+  relatoParaExcluir = null;
+
+  $('confirmacao-exclusao').hidden = true;
+}
   function confirmarRelato() {
     const texto = $('relato-texto').value.trim();
 
@@ -1654,7 +2108,47 @@
       $('relato-texto').focus();
       return;
     }
+    if (relatoEmEdicao) {
+      const registro = registros.find(function (r) {
+        return r.id === relatoEmEdicao &&
+          r.tipo === 'relato' &&
+          r.origem === perfil.id;
+      });
 
+      if (!registro) {
+        $('relato-status').textContent =
+          'Não foi possível localizar este relato.';
+
+        return;
+      }
+
+      registro.texto = texto;
+      registro.hora = horaAgora();
+
+      const idAtualizado = registro.id;
+
+      relatoEmEdicao = null;
+
+      filtroAtual = 'todos';
+
+      Array.prototype.forEach.call(
+        document.querySelectorAll('.filtro__botao'),
+        function (b) {
+          b.setAttribute(
+            'aria-pressed',
+            b.dataset.filtro === 'todos' ? 'true' : 'false'
+          );
+        }
+      );
+
+      renderLinhaDoTempo(idAtualizado);
+      atualizarSecaoAberta();
+      fecharRelato(true);
+
+      anunciar('Relato atualizado com sucesso.');
+
+      return;
+    }
     contadorNovos += 1;
 
     const novo = {
@@ -1714,7 +2208,7 @@
   }
 
   function iniciarRelato() {
-    botaoMic.addEventListener('click', abrirVoz);
+   botaoMic.addEventListener('click', iniciarDitadoMensagem);
 
     $('relato-parar').addEventListener(
       'click',
@@ -1735,7 +2229,15 @@
       'click',
       descartarRelato
     );
+    $('confirmacao-confirmar').addEventListener(
+      'click',
+      confirmarExclusaoRelato
+    );
 
+    $('confirmacao-cancelar').addEventListener(
+      'click',
+      fecharConfirmacaoExclusao
+    );
     relatoBox.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') descartarRelato();
     });
@@ -1743,17 +2245,156 @@
 
   /* ------------------------------------------------------------------------
      8. ANEXOS
-     Seleção e visualização locais; nada é enviado a servidores.
+     Arquivos originais ficam no navegador.
+     PDFs, DOCX e imagens podem ter texto extraído por OCR.
      ------------------------------------------------------------------------ */
 
   const MAX_PENDENTES = 5;
   const MAX_MB = 15;
+  const LIMITE_TEXTO_DOCUMENTO = 12000;
+
+  /* --- Extração de texto de PDF com OCR --- */
+
+  async function extrairTextoPDF(arquivo) {
+    if (!window.pdfjsLib) {
+      throw new Error(
+        'A biblioteca de leitura de PDF não foi carregada.'
+      );
+    }
+
+    if (!window.Tesseract) {
+      throw new Error(
+        'A biblioteca OCR não foi carregada.'
+      );
+    }
+
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+      'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+
+    const dados = await arquivo.arrayBuffer();
+
+    const pdf = await window.pdfjsLib
+      .getDocument({ data: dados })
+      .promise;
+
+    let textoCompleto = '';
+
+    for (
+      let pagina = 1;
+      pagina <= pdf.numPages;
+      pagina++
+    ) {
+      const paginaAtual = await pdf.getPage(pagina);
+      const conteudo = await paginaAtual.getTextContent();
+
+      let textoPagina = conteudo.items
+        .map(function (item) {
+          return item.str || '';
+        })
+        .join(' ')
+        .trim();
+
+      // Se não houver texto selecionável, utiliza OCR.
+      if (!textoPagina) {
+        const escala = 1.5;
+
+        const viewport = paginaAtual.getViewport({
+          scale: escala
+        });
+
+        const canvas = document.createElement('canvas');
+        const contexto = canvas.getContext('2d');
+
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+
+        await paginaAtual.render({
+          canvasContext: contexto,
+          viewport: viewport
+        }).promise;
+
+        const resultadoOCR = await window.Tesseract.recognize(
+          canvas,
+          'por'
+        );
+
+        textoPagina = resultadoOCR.data.text.trim();
+
+        canvas.width = 0;
+        canvas.height = 0;
+      }
+
+      textoCompleto += textoPagina + '\n';
+
+      if (textoCompleto.length >= LIMITE_TEXTO_DOCUMENTO) {
+        textoCompleto = textoCompleto.slice(
+          0,
+          LIMITE_TEXTO_DOCUMENTO
+        );
+
+        break;
+      }
+    }
+
+    return textoCompleto.trim();
+  }
+
+  /* --- Extração de texto de DOCX --- */
+
+  async function extrairTextoDOCX(arquivo) {
+    if (!window.mammoth) {
+      throw new Error(
+        'A biblioteca de leitura de DOCX não foi carregada.'
+      );
+    }
+
+    const dados = await arquivo.arrayBuffer();
+
+    const resultado = await window.mammoth.extractRawText({
+      arrayBuffer: dados
+    });
+
+    return (resultado.value || '')
+      .slice(0, LIMITE_TEXTO_DOCUMENTO)
+      .trim();
+  }
+
+  /* --- Extração de texto de imagens com OCR --- */
+
+  async function extrairTextoImagem(arquivo) {
+    if (!window.Tesseract) {
+      throw new Error(
+        'A biblioteca OCR não foi carregada.'
+      );
+    }
+
+    const resultado = await window.Tesseract.recognize(
+      arquivo,
+      'por'
+    );
+
+    return resultado.data.text
+      .trim()
+      .slice(0, LIMITE_TEXTO_DOCUMENTO);
+  }
+
+  /* --- Identificação do tipo de arquivo --- */
 
   function tipoDoArquivo(f) {
     const nome = f.name.toLowerCase();
 
-    if (f.type === 'application/pdf' || /\.pdf$/.test(nome)) {
+    if (
+      f.type === 'application/pdf' ||
+      /\.pdf$/.test(nome)
+    ) {
       return 'pdf';
+    }
+
+    if (
+      f.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ||
+      /\.docx$/.test(nome)
+    ) {
+      return 'docx';
     }
 
     if (
@@ -1765,6 +2406,8 @@
 
     return null;
   }
+
+  /* --- Adicionar arquivos --- */
 
   function adicionarArquivos(lista) {
     const aceitos = [];
@@ -1779,7 +2422,7 @@
       if (!tipo) {
         susieDiz([
           'Não consegui adicionar “' + f.name +
-          '”: aceito somente PDF, PNG ou JPG.'
+          '”: aceito somente PDF, DOCX, PNG ou JPG.'
         ], null, true);
 
         return;
@@ -1798,7 +2441,7 @@
       if (pendentes >= MAX_PENDENTES) {
         susieDiz([
           'Você já selecionou ' + MAX_PENDENTES +
-          ' arquivos. Envie ou remova algum antes de adicionar outro.'
+          ' arquivos pendentes. Envie ou remova algum antes de adicionar outro.'
         ], null, true);
 
         return;
@@ -1812,7 +2455,10 @@
         nome: f.name,
         tipo: tipo,
         url: URL.createObjectURL(f),
-        estado: 'pendente'
+        estado: 'pendente',
+        textoExtraido: null,
+        erroExtracao: null,
+        statusLeitura: 'não processado'
       });
 
       aceitos.push(f.name);
@@ -1829,6 +2475,8 @@
       );
     }
   }
+
+  /* --- Remover arquivo --- */
 
   function removerArquivo(id) {
     const i = arquivos.findIndex(function (a) {
@@ -1848,6 +2496,8 @@
     anunciar('Arquivo removido: ' + nome + '.');
     campo.focus();
   }
+
+  /* --- Desenhar anexos selecionados --- */
 
   function desenharAnexos() {
     const ul = $('anexos');
@@ -1870,8 +2520,13 @@
           src: a.url,
           alt: ''
         }));
+
       } else {
-        previa.appendChild(document.createTextNode('PDF'));
+        previa.appendChild(
+          document.createTextNode(
+            a.tipo === 'pdf' ? 'PDF' : 'DOCX'
+          )
+        );
       }
 
       ul.appendChild(el('li', {
@@ -1887,9 +2542,15 @@
             texto: a.nome,
             title: a.nome
           }),
+
           el('span', {
             class: 'anexo__meta',
-            texto: (a.tipo === 'pdf' ? 'PDF' : 'Imagem') +
+            texto:
+              (a.tipo === 'pdf'
+                ? 'PDF'
+                : a.tipo === 'docx'
+                  ? 'DOCX'
+                  : 'Imagem') +
               ' · ' + tamanho(a.arquivo.size)
           })
         ]),
@@ -1918,6 +2579,8 @@
       ]));
     });
   }
+
+  /* --- Inicializar anexos --- */
 
   function iniciarAnexos() {
     const entrada = $('campo-arquivo');

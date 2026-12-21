@@ -1,37 +1,12 @@
-/* ==========================================================================
-   Susie – Cuidado Conectado | Tela de acesso
-   JavaScript puro, sem dependências.
-   Não há autenticação: é apenas a escolha do perfil.
-   ========================================================================== */
-(function () {
-  'use strict';
 
-  /* ----------------------------------------------------------------------
-     DESTINO DA PLATAFORMA PRINCIPAL
-     A plataforma (terceira etapa) é o arquivo plataforma.html.
-     Se o valor voltar a ser null, o botão "Continuar" apenas informa que a
-     plataforma ainda não foi liberada.
-     O perfil escolhido segue na URL: plataforma.html?perfil=paciente
-     ---------------------------------------------------------------------- */
-  const PLATAFORMA = 'plataforma.html';
+'use strict';
 
-  const MENSAGENS = {
-    semEscolha: 'Escolha uma das opções para continuar.',
-    emPreparacao: function (perfil) {
-      return 'Você escolheu "' + perfil + '". A plataforma principal da Susie será liberada na próxima etapa.';
-    }
-  };
+const formulario = document.getElementById('form-acesso');
+const mensagem = document.getElementById('erro-perfil');
 
-  const NOMES = {
-    paciente: 'Sou paciente',
-    acompanhante: 'Sou acompanhante'
-  };
+if (formulario && mensagem) {
 
-  const formulario = document.getElementById('form-acesso');
-  const mensagem = document.getElementById('erro-perfil');
-  if (!formulario || !mensagem) return;
-
-  function mostrar(texto, tipo) {
+  function mostrar(texto, tipo = 'erro') {
     mensagem.textContent = texto;
     mensagem.className = 'acesso__mensagem is-' + tipo;
   }
@@ -41,26 +16,39 @@
     mensagem.className = 'acesso__mensagem';
   }
 
-  /* Ao trocar de opção, a mensagem anterior deixa de valer */
   formulario.addEventListener('change', limpar);
 
-  formulario.addEventListener('submit', function (evento) {
+  formulario.addEventListener('submit', async function (evento) {
     evento.preventDefault();
 
-    const marcada = formulario.querySelector('input[name="perfil"]:checked');
+    const marcada = formulario.querySelector(
+      'input[name="perfil"]:checked'
+    );
 
     if (!marcada) {
-      mostrar(MENSAGENS.semEscolha, 'erro');
-      const primeira = formulario.querySelector('input[name="perfil"]');
-      if (primeira) primeira.focus();
+      mostrar('Escolha uma das opções para continuar.');
       return;
     }
 
-    if (PLATAFORMA) {
-      window.location.assign(PLATAFORMA + '?perfil=' + encodeURIComponent(marcada.value));
-      return;
-    }
+    const botao = formulario.querySelector('button[type="submit"]');
+    if (botao) botao.disabled = true;
 
-    mostrar(MENSAGENS.emPreparacao(NOMES[marcada.value] || marcada.value), 'info');
+    try {
+      if (window.susieAuthReady) {
+        await window.susieAuthReady;
+      }
+
+      sessionStorage.setItem('SUSIE_PERFIL', marcada.value);
+
+      window.location.assign(
+        'plataforma.html?perfil=' +
+        encodeURIComponent(marcada.value)
+      );
+
+    } catch (erro) {
+      console.error(erro);
+      mostrar('Não foi possível iniciar a sessão. Tente novamente.');
+      if (botao) botao.disabled = false;
+    }
   });
-})();
+}
